@@ -1,0 +1,10 @@
+FROM node:24
+WORKDIR /app
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci --omit=dev
+RUN npm install --omit=dev --no-save --package-lock=false @modelcontextprotocol/sdk@1.32.2
+COPY --chown=node:node dist ./dist
+COPY --chown=node:node hosted/prepare-sdk.mjs hosted/writer.mjs ./hosted/
+RUN node hosted/prepare-sdk.mjs
+USER node
+CMD ["node", "hosted/writer.mjs"]
