@@ -6,6 +6,7 @@ import { loadConfig } from "./services/config.js";
 import { ActualEngine } from "./services/engine.js";
 import { redactSecrets } from "./services/errors.js";
 import { registerTools } from "./tools/index.js";
+import { registerTransferTools } from "./tools/transfers.js";
 import type { ActualConfig } from "./types.js";
 
 // Populated as soon as loadConfig() succeeds so the top-level catch below can
@@ -22,6 +23,8 @@ async function main(): Promise<void> {
   });
 
   registerTools(server, engine, config);
+  // stdio only; tools/transfers.ts explains why these stay out of registerTools().
+  registerTransferTools(server, engine, config.enableWrite);
 
   // api.shutdown() must run before exit: it flushes pending sync messages and
   // releases the sqlite file. Cover signals and the client closing the pipe.
