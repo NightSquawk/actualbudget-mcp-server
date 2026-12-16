@@ -50,7 +50,7 @@ Claude Code / Cursor MCP config:
 }
 ```
 
-## Tools (53)
+## Tools (55)
 
 **Always on (read/admin):**
 - `actual_get_accounts`, `actual_get_categories`, `actual_get_budget_months`, `actual_get_budget_month`
@@ -70,6 +70,9 @@ Claude Code / Cursor MCP config:
 - Tags: `actual_create_tag`, `actual_update_tag`, `actual_delete_tag`
 - Notes: `actual_update_note`
 - Bank sync: `actual_run_bank_sync` (one account or all)
+- Transfers (stdio entry point only, see below): `actual_link_transfer` (link two existing rows, such as a bank-imported checking/savings pair, as one transfer; dry-run first), `actual_unlink_transfer` (undo a link without deleting either side)
+
+`actual_link_transfer` makes the same change as the Actual UI's "Make transfer". Both rows are sent in one `transactions-batch-update`, the engine handler the UI uses, so nothing is deleted and dates, amounts, cleared flags and `imported_id`s are kept. Setting a transfer payee with `actual_update_transaction` would instead insert a duplicate counterpart. Both rows end up with one shared memo (`keep_notes`: outflow, inflow, or both). `actual_unlink_transfer` exists because changing a transfer's payee in the UI or via `actual_update_transaction` deletes the other side. These two tools are registered from `src/index.ts`, not `registerTools()`, because the hosted writer (`hosted/writer.mjs`) pins its write-tool catalog. To expose them there, move the registration into `tools/index.ts` and update that pin. `npm test` exercises both against a throwaway local budget; no sync server is involved.
 
 Amounts in tool inputs are major currency units (`123.45`); Actual stores minor units (cents) and conversion happens at the boundary. Transaction lists return raw minor-unit integers; account `balance` and `balance_current` are converted to major units (`balance_current: null` means the account has never bank-synced). `totalBudgeted` in `actual_get_budget_month` is normalized to agree in sign with its per-group siblings (the engine reports it negated internally).
 
